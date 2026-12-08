@@ -23,7 +23,7 @@ fi
 # Re-check notebook-to-pipeline itself on the index, never an older cached copy of it.
 export UV_REFRESH_PACKAGE=notebook-to-pipeline
 NB2P="uvx notebook-to-pipeline==$VERSION"
-PY312=$(cd / && uv python find --no-project 3.12)  # a CPython 3.12 outside any project venv
+PY312=$(cd / && uv python find --no-project 3.12) || exit 1  # a CPython 3.12 outside any project venv
 SYS_PATH=/usr/bin:/bin         # PATH without uv, as on a machine that never installed it
 RESULTS=()
 unset VIRTUAL_ENV CI
@@ -121,8 +121,8 @@ note "uv-existing: pandas-cookbook notebook in an existing uv project (pyproject
 P=$WORK/uv-existing
 copy_notebook pandas-cookbook-snowiest-month snowiest_month.ipynb "$P"
 cd "$P" || exit 1
-run uv init --bare --python 3.12 -q
-run uv add -q pandas==2.2.3 numpy==2.1.2 matplotlib==3.9.2 ipykernel
+run uv init --bare --python ">=3.12,<3.13" -q || exit 1
+run uv add pandas==2.2.3 numpy==2.1.2 matplotlib==3.9.2 ipykernel || exit 1
 run $NB2P capture snowiest_month.ipynb > capture.log 2>&1
 grep -E "^(Python|Top-to-bottom|Captured|Figures|Printed)" capture.log
 run $NB2P scaffold snowiest_month.ipynb --out .

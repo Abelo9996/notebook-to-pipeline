@@ -22,7 +22,7 @@ def _deterministic_notebook(nb_factory):
 
 def test_pipeline_end_to_end_equivalent(nb_factory):
     nb = _deterministic_notebook(nb_factory)
-    out = Path(nb).parent / "proj"
+    out = Path(nb).parent / "project with spaces"
     result = run_pipeline(nb, out=out, emit=lambda *_: None)
     assert result["verdict"] == "equivalent"
     assert result["locked"] >= 3
