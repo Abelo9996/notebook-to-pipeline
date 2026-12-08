@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -175,7 +176,7 @@ def test_generated_test_passes_and_catches_a_change(tmp_path):
     root = tmp_path / "proj"
     scaffold(nb, root, package="sales", env="pip")
     # Offline stand-in for `uv tool run --from notebook-to-pipeline==X nb2p`: the same CLI.
-    nb2p = f"{sys.executable} -m notebook_to_pipeline"
+    nb2p = shlex.join([sys.executable, "-m", "notebook_to_pipeline"])
     ok = _run_generated_test(root, NB2P_COMMAND=nb2p)
     assert ok.returncode == 0, ok.stdout + ok.stderr
     assert "1 passed" in ok.stdout
