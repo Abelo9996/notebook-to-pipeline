@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2
+
+- Verification preserves existing Python file paths containing spaces, including targets with a function name. The generated scaffold now verifies correctly in those directories.
+
 ## 0.2.1 (2026-10-25)
 
 - Fix: the stage split no longer hoists a self-update (`s = s.astype(float)`) or an in-place
