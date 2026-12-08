@@ -57,6 +57,33 @@ def test_dataframe_values_and_first_difference():
     assert acc.mismatches == 1
 
 
+def test_dataframe_integers_compare_exactly_even_with_loose_float_tolerance():
+    a = pd.DataFrame({"count": [100_000_000], "id": [2**60], "value": [1.0]})
+    b = a.assign(count=a["count"] + 1, id=a["id"] + 1, value=1.00001)
+    ok, acc = check(a, b, rtol=0.1)
+    assert not ok
+    assert [d["path"] for d in acc.diffs] == ["x[row 0, 'count']", "x[row 0, 'id']"]
+    assert check(a, a.assign(value=1.00001), rtol=0.1)[0]
+
+
+def test_nullable_integer_series_preserve_precision_and_missing_values():
+    a = pd.Series([2**63 + 1, None, 0], dtype="UInt64")
+    assert check(a, a.copy())[0]
+    b = pd.Series([2**63, 0, None], dtype="UInt64")
+    ok, acc = check(a, b)
+    assert not ok and acc.mismatches == 3
+    assert acc.diffs[0]["reference"] == str(2**63 + 1)
+    assert acc.diffs[0]["candidate"] == str(2**63)
+
+
+def test_integer_series_with_dtype_check_disabled():
+    a = pd.Series([2**60, 0], dtype="int64")
+    b = a.astype("uint64")
+    assert check(a, b, check_dtype=False)[0]
+    b.iloc[0] += 1
+    assert not check(a, b, check_dtype=False)[0]
+
+
 def test_dataframe_schema_checks():
     a = pd.DataFrame({"k": [1, 2], "v": [1.0, 2.0]})
     ok, acc = check(a, a[["v", "k"]])
