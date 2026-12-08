@@ -368,9 +368,17 @@ def compare_frames(a, b, path, acc, series=False):
         sa, sb = a[c], b[c]
         if getattr(sa, "ndim", 1) != 1:
             sa, sb = sa.iloc[:, 0], sb.iloc[:, 0]
-        va, vb = sa.to_numpy(), sb.to_numpy()
+        integer_columns = sa.dtype.kind in "biu" and sb.dtype.kind in "biu"
+        if integer_columns and (sa.dtype.kind != sb.dtype.kind or sa.hasnans or sb.hasnans):
+            # Preserve large integers across signedness changes and alongside missing values.
+            va = sa.to_numpy(dtype=object, na_value=None)
+            vb = sb.to_numpy(dtype=object, na_value=None)
+        else:
+            va, vb = sa.to_numpy(), sb.to_numpy()
         ka, kb = va.dtype.kind, vb.dtype.kind
-        if (
+        if integer_columns:
+            eq = va == vb
+        elif (
             va.dtype.kind == "O"
             or vb.dtype.kind == "O"
             or str(sa.dtype) in ("category", "string", "str")
