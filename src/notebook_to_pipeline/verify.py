@@ -116,9 +116,17 @@ def verify(
     t0 = time.monotonic()
     stdout_full = ""
     if pipeline:
+        # API callers and argparse can supply a complete, unquoted file target.
+        # Only tokenize command-style specifications when it is not an existing file.
+        path, _, function = pipeline.rpartition(":")
+        script = Path(path if path and function.isidentifier() else pipeline)
+        if script.suffix == ".py" and (run_cwd / script).is_file():
+            argv = [pipeline]
+        else:
+            argv = shlex.split(pipeline)
         spec = {
-            "pipeline": shlex.split(pipeline)[0],
-            "args": shlex.split(pipeline)[1:],
+            "pipeline": argv[0],
+            "args": argv[1:],
             "cwd": str(run_cwd),
             "names": cand_names,
             "outdir": str(cand_dir),
