@@ -1,7 +1,6 @@
 # notebook-to-pipeline
 
-Lock a notebook's outputs with a test, catch its hidden state, then let your agent refactor it into
-a pipeline that provably gives the same results.
+Turn a notebook into a pipeline and check that it still produces the same results. Run it in a fresh kernel to uncover hidden state, then compare the outputs after each refactor.
 
 ![a notebook-to-pipeline result card: plot_digits_classification.ipynb to pipeline, EQUIVALENT, 15 outputs locked](https://raw.githubusercontent.com/Abelo9996/notebook-to-pipeline/main/docs/pipeline-card.png)
 
@@ -19,8 +18,7 @@ pass with the output-lock as the guardrail. A pass that changes any output is re
 is fed back; a refactor that changes the results is never kept. It ends with a one-screen
 Reproducibility Report and a shareable card.
 
-Here it is on the scikit-learn "Recognizing hand-written digits" gallery example (a cleared,
-agent-style notebook with no execution counts), driving `claude` on an Apple M4 MacBook:
+In this scikit-learn digits example, the first refactor changed an output. The second reproduced all 15 checked outputs. Here is the recorded run.
 
 ```
 $ nb2p pipeline plot_digits_classification.ipynb --repeat 2 --refactor --agent claude --max-rounds 2 --yes
@@ -59,8 +57,7 @@ Report:    plot_digits_classification-pipeline/report.md
 Refactor:  refactored by claude in 2 pass(es), EQUIVALENT, cost $0.2573
 ```
 
-claude's first pass changed one output; the tool rejected it, fed the difference back, and the
-second pass reproduced every output. The result is a real refactor into `load`, `train`, `evaluate`
+The recording used Claude on an Apple M4 MacBook. The accepted refactor splits the notebook into `load`, `train`, `evaluate`
 and `report` stages, with 15 outputs (12 variables and 3 figures) locked by `tests/test_equivalence.py`.
 Nothing is spent without `--yes`: without it, `--refactor` only prints the plan. The short command is
 `nb2p`.
