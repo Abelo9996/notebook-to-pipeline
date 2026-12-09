@@ -242,3 +242,21 @@ def test_verify_shell_command_compares_files(captured, tmp_path):
     r = verify(None, nb, cmd=f'"{sys.executable}" pipe_cmd2.py', cwd=root, out=tmp_path)
     assert r["verdict"] == "equivalent", r
     assert r["files"][0]["status"] == "close"
+
+
+def test_verify_catches_reordered_categories(tmp_path, monkeypatch):
+    import sys
+
+    from conftest import make_notebook
+
+    monkeypatch.setenv("NB2P_PYTHON", sys.executable)
+    frame = "pd.DataFrame({'priority': pd.Categorical(['low', 'high'], categories=['low', 'high'], ordered=True)})"
+    notebook = make_notebook(tmp_path / "priority.ipynb", ["import pandas as pd", "df = " + frame])
+    assert capture(notebook)["execution"]["status"] == "ok"
+    changed = frame.replace("categories=['low', 'high']", "categories=['high', 'low']")
+    write_pipeline(tmp_path, "import pandas as pd\ndef run():\n    return {'df': " + changed + "}")
+    result = verify("pipeline.py:run", notebook, cwd=tmp_path, out=tmp_path / "report")
+    assert result["verdict"] == "differs"
+    difference = next(a for a in result["artifacts"] if a["name"] == "df")["differences"][0]
+    assert difference["why"] == "dtype differs"
+    assert difference["reference"] != difference["candidate"]

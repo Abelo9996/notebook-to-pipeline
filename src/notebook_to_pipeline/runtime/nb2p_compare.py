@@ -332,18 +332,20 @@ def compare_frames(a, b, path, acc, series=False):
         return False
     for c in ca:
         if a[c].dtype != b[c].dtype:
+            left, right = str(a[c].dtype), str(b[c].dtype)
+            if left == right:
+                left, right = repr(a[c].dtype), repr(b[c].dtype)
             if opts["check_dtype"]:
                 acc.add(
                     "%s[%r].dtype" % (path, c) if not series else path + ".dtype",
-                    str(a[c].dtype),
-                    str(b[c].dtype),
+                    left,
+                    right,
                     "dtype differs",
                 )
                 ok = False
             else:
                 acc.notes.append(
-                    "%s column %r: dtype %s vs %s (dtype check off)"
-                    % (path, c, a[c].dtype, b[c].dtype)
+                    "%s column %r: dtype %s vs %s (dtype check off)" % (path, c, left, right)
                 )
     if not ok:
         return False

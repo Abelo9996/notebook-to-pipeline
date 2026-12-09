@@ -136,6 +136,18 @@ def _pickle_hash(obj):
         return _h("repr", repr(obj))
 
 
+def _dtype_key(dtype):
+    import pandas as pd
+
+    if not isinstance(dtype, pd.CategoricalDtype):
+        return str(dtype)
+    # Observed values do not include unused levels or the categorical sort order.
+    levels = [value_hash(level) for level in dtype.categories]
+    if not dtype.ordered:
+        levels.sort()
+    return _h("category", str(dtype.categories.dtype), str(dtype.ordered), *levels)
+
+
 def value_hash(obj):
     """Content hash that is equal for equal values (dict order ignored)."""
     if is_np_scalar(obj):
@@ -150,7 +162,7 @@ def value_hash(obj):
         import pandas as pd
 
         cols = repr([str(c) for c in obj.columns])
-        dtypes = repr([str(t) for t in obj.dtypes])
+        dtypes = repr([_dtype_key(t) for t in obj.dtypes])
         try:
             body = pd.util.hash_pandas_object(obj, index=True).values.tobytes()
             idx_names = repr(list(obj.index.names))
@@ -163,8 +175,8 @@ def value_hash(obj):
         try:
             body = pd.util.hash_pandas_object(obj, index=True).values.tobytes()
         except Exception:
-            return _h("series", repr(obj.name), str(obj.dtype), _pickle_hash(obj))
-        return _h("series", repr(obj.name), str(obj.dtype), body)
+            return _h("series", repr(obj.name), _dtype_key(obj.dtype), _pickle_hash(obj))
+        return _h("series", repr(obj.name), _dtype_key(obj.dtype), body)
     if is_index(obj):
         return _h("index", _pickle_hash(list(obj)), str(obj.dtype), repr(obj.name))
     if is_ndarray(obj):
