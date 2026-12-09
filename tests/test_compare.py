@@ -211,3 +211,34 @@ def test_categorical_metadata_survives_capture_hash_shortcut(tmp_path):
     assert probe.value_hash(categorical(levels, False)) == probe.value_hash(
         categorical(levels[::-1], False)
     )
+
+
+def test_captured_categorical_row_indexes(tmp_path):
+    import pandas as pd
+
+    from notebook_to_pipeline.runtime import nb2p_compare as cmp
+    from notebook_to_pipeline.runtime import nb2p_probe as probe
+
+    def capture(key, levels):
+        index = pd.CategoricalIndex(["low", "high"], categories=levels, ordered=True, name="rank")
+        series = pd.Series([1, 2], index=index)
+        values = {"index": index, "frame": series.to_frame("value"), "series": series}
+        dest = tmp_path / key
+        rows = probe.dump(values, list(values), str(dest))["artifacts"]
+        return dest, {row["name"]: row for row in rows}
+
+    ref, before = capture("ref", ["low", "unused", "high"])
+    for i, levels in enumerate([["high", "unused", "low"], ["low", "high"]]):
+        cand, after = capture(str(i), levels)
+        for name, entry in before.items():
+            strict = cmp.compare_artifact(entry, after[name], ref, cand, cmp._opts({}))
+            assert strict["status"] == "differs" and "index dtype differs" in strict["detail"]
+            options = [{"check_dtype": False}]
+            if name != "index":
+                options.extend(
+                    [{"ignore_index": True}, {"check_dtype": False, "ignore_row_order": True}]
+                )
+            for opts in options:
+                assert cmp.compare_artifact(entry, after[name], ref, cand, cmp._opts(opts))[
+                    "passed"
+                ]

@@ -108,6 +108,12 @@ def _isclose(a, b, opts):
     return diff <= opts["atol"] + opts["rtol"] * abs(a), diff, rel
 
 
+def _category_index_differs(left, right):
+    return (
+        type(left).__name__ == "CategoricalIndex" or type(right).__name__ == "CategoricalIndex"
+    ) and left.dtype != right.dtype
+
+
 def compare_values(ref, cand, path, acc):
     """Recursively compare; returns True when equal within tolerance."""
     opts = acc.opts
@@ -126,6 +132,9 @@ def compare_values(ref, cand, path, acc):
     ):
         import numpy as np
 
+        if opts["check_dtype"] and _category_index_differs(ref, cand):
+            acc.add(path + ".dtype", repr(ref.dtype), repr(cand.dtype), "index dtype differs")
+            return False
         return compare_arrays(np.asarray(ref), np.asarray(cand), path, acc)
     if _is(ref, "numpy", "ndarray") and _is(cand, "numpy", "ndarray"):
         return compare_arrays(ref, cand, path, acc)
@@ -349,6 +358,18 @@ def compare_frames(a, b, path, acc, series=False):
                 )
     if not ok:
         return False
+    if not opts["ignore_index"] and _category_index_differs(a.index, b.index):
+        if opts["check_dtype"]:
+            acc.add(
+                path + ".index.dtype",
+                repr(a.index.dtype),
+                repr(b.index.dtype),
+                "index dtype differs",
+            )
+            return False
+        # Compare the observed labels without the optional category metadata.
+        a = a.set_axis(a.index.astype(object), axis="index")
+        b = b.set_axis(b.index.astype(object), axis="index")
     if opts["ignore_row_order"]:
         a = _sorted_frame(a, not opts["ignore_index"])
         b = _sorted_frame(b, not opts["ignore_index"])
