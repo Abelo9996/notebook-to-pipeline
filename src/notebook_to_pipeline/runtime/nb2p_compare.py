@@ -456,8 +456,8 @@ def _result(name, kind, status, detail, acc=None):
     if acc is not None:
         r["differences"] = acc.diffs
         r["mismatch_count"] = acc.mismatches
-        r["max_abs_diff"] = acc.max_abs
-        r["max_rel_diff"] = acc.max_rel
+        r["max_abs_diff"] = acc.max_abs if math.isfinite(acc.max_abs) else repr(acc.max_abs)
+        r["max_rel_diff"] = acc.max_rel if math.isfinite(acc.max_rel) else repr(acc.max_rel)
         if acc.notes:
             r["notes"] = acc.notes[:10]
     return r
