@@ -182,3 +182,32 @@ def test_classify_skips_non_data():
     assert probe.classify(lambda: 1)[0] is None
     assert probe.classify(pd.DataFrame())[0] == "dataframe"
     assert probe.classify(np.float64(1.0))[0] == "scalar"
+
+
+def test_categorical_metadata_survives_capture_hash_shortcut(tmp_path):
+    def capture(name, series):
+        root = tmp_path / name
+        root.mkdir()
+        manifest = probe.dump({"series": series, "frame": series.to_frame()}, None, str(root))
+        return root, {entry["name"]: entry for entry in manifest["artifacts"]}
+
+    def categorical(levels, ordered=True):
+        return pd.Series(pd.Categorical(["low", "high"], categories=levels, ordered=ordered))
+
+    levels = ["low", "medium", "high"]
+    ref, before = capture("before", categorical(levels))
+    for number, changed in enumerate(
+        [categorical(levels[::-1]), categorical(["low", "high"]), categorical(levels, False)]
+    ):
+        cand, after = capture(str(number), changed)
+        for key in before:
+            strict = cmp.compare_artifact(before[key], after[key], ref, cand, cmp._opts({}))
+            assert strict["status"] == "differs"
+            assert "dtype differs" in strict["detail"]
+            relaxed = cmp.compare_artifact(
+                before[key], after[key], ref, cand, cmp._opts({"check_dtype": False})
+            )
+            assert relaxed["passed"]
+    assert probe.value_hash(categorical(levels, False)) == probe.value_hash(
+        categorical(levels[::-1], False)
+    )
