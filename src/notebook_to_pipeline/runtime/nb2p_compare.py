@@ -290,11 +290,23 @@ def _sorted_frame(df, keep_index):
         return d.loc[order].reset_index(drop=True)
 
 
+def _with_column_occurrences(frame):
+    """Give repeated headers distinct keys while keeping their left-to-right order."""
+    columns = frame.columns
+    codes, _ = columns.factorize()
+    occurrences = columns.to_series().groupby(codes, sort=False).cumcount() + 1
+    labeled = frame.copy(deep=False)
+    labeled.columns = list(zip(columns, occurrences))
+    return labeled
+
+
 def compare_frames(a, b, path, acc, series=False):
     import numpy as np
 
     opts = acc.opts
     ok = True
+    if not a.columns.is_unique or not b.columns.is_unique:
+        a, b = _with_column_occurrences(a), _with_column_occurrences(b)
     ca, cb = list(a.columns), list(b.columns)
     if ca != cb:
         if set(map(str, ca)) == set(map(str, cb)) and len(ca) == len(cb):
@@ -319,8 +331,6 @@ def compare_frames(a, b, path, acc, series=False):
         acc.add(path + ".rows", a.shape[0], b.shape[0], "row count differs")
         return False
     for c in ca:
-        if getattr(a[c], "ndim", 1) != 1:
-            continue
         if a[c].dtype != b[c].dtype:
             if opts["check_dtype"]:
                 acc.add(
@@ -370,8 +380,6 @@ def compare_frames(a, b, path, acc, series=False):
     labels = list(a.index)
     for c in ca:
         sa, sb = a[c], b[c]
-        if getattr(sa, "ndim", 1) != 1:
-            sa, sb = sa.iloc[:, 0], sb.iloc[:, 0]
         integer_columns = sa.dtype.kind in "biu" and sb.dtype.kind in "biu"
         if integer_columns and (sa.dtype.kind != sb.dtype.kind or sa.hasnans or sb.hasnans):
             # Preserve large integers across signedness changes and alongside missing values.
