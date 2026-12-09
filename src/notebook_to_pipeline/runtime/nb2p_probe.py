@@ -148,6 +148,13 @@ def _dtype_key(dtype):
     return _h("category", str(dtype.categories.dtype), str(dtype.ordered), *levels)
 
 
+def _index_category_key(index):
+    # Preserve existing hashes for ordinary row indexes and old captures.
+    if type(index).__name__ == "CategoricalIndex":
+        return [_dtype_key(index.dtype)]
+    return []
+
+
 def value_hash(obj):
     """Content hash that is equal for equal values (dict order ignored)."""
     if is_np_scalar(obj):
@@ -168,7 +175,7 @@ def value_hash(obj):
             idx_names = repr(list(obj.index.names))
         except Exception:
             return _h("dataframe", cols, dtypes, _pickle_hash(obj))
-        return _h("dataframe", cols, dtypes, idx_names, body)
+        return _h("dataframe", cols, dtypes, idx_names, body, *_index_category_key(obj.index))
     if is_series(obj):
         import pandas as pd
 
@@ -176,9 +183,9 @@ def value_hash(obj):
             body = pd.util.hash_pandas_object(obj, index=True).values.tobytes()
         except Exception:
             return _h("series", repr(obj.name), _dtype_key(obj.dtype), _pickle_hash(obj))
-        return _h("series", repr(obj.name), _dtype_key(obj.dtype), body)
+        return _h("series", repr(obj.name), _dtype_key(obj.dtype), body, *_index_category_key(obj.index))
     if is_index(obj):
-        return _h("index", _pickle_hash(list(obj)), str(obj.dtype), repr(obj.name))
+        return _h("index", _pickle_hash(list(obj)), _dtype_key(obj.dtype), repr(obj.name))
     if is_ndarray(obj):
         if obj.dtype.kind in "biufcmMSU?":
             import numpy as np
