@@ -21,6 +21,16 @@ def test_floats_within_tolerance_and_nan():
     assert check(1.0, 1.001, rtol=1e-2)[0]
 
 
+def test_complex_infinity_requires_matching_values():
+    reference = complex(float("inf"), 1.0)
+    assert check(reference, reference)[0]
+    for changed in (2 + 1j, complex(-float("inf"), 1), complex(float("inf"), 2)):
+        assert not check(reference, changed)[0]
+        assert not check(changed, reference)[0]
+    assert not check(complex(1, float("inf")), 1 + 2j)[0]
+    assert check(2 + 1j, 2 + 1.000000001j)[0]
+
+
 def test_exact_types_for_ints_strings_bools():
     assert not check(1, 2)[0]
     assert not check("a", "b")[0]
