@@ -93,6 +93,10 @@ def _isclose(a, b, opts):
     if isinstance(a, complex) or isinstance(b, complex):
         if cmath.isnan(a) and cmath.isnan(b):
             return True, 0.0, 0.0
+        if cmath.isinf(a) or cmath.isinf(b):
+            if a == b:
+                return True, 0.0, 0.0
+            return False, math.inf, math.inf
         diff = abs(a - b)
         return diff <= opts["atol"] + opts["rtol"] * abs(a), diff, diff / abs(a) if a else diff
     if math.isnan(a) and math.isnan(b):
@@ -452,8 +456,8 @@ def _result(name, kind, status, detail, acc=None):
     if acc is not None:
         r["differences"] = acc.diffs
         r["mismatch_count"] = acc.mismatches
-        r["max_abs_diff"] = acc.max_abs
-        r["max_rel_diff"] = acc.max_rel
+        r["max_abs_diff"] = acc.max_abs if math.isfinite(acc.max_abs) else repr(acc.max_abs)
+        r["max_rel_diff"] = acc.max_rel if math.isfinite(acc.max_rel) else repr(acc.max_rel)
         if acc.notes:
             r["notes"] = acc.notes[:10]
     return r

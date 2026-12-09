@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+
 import numpy as np
 import pandas as pd
 
@@ -19,6 +21,23 @@ def test_floats_within_tolerance_and_nan():
     assert check(float("nan"), float("nan"))[0]
     assert not check(1.0, 1.001)[0]
     assert check(1.0, 1.001, rtol=1e-2)[0]
+
+
+def test_complex_infinity_requires_matching_values():
+    reference = complex(float("inf"), 1.0)
+    assert check(reference, reference)[0]
+    for changed in (2 + 1j, complex(-float("inf"), 1), complex(float("inf"), 2)):
+        assert not check(reference, changed)[0]
+        assert not check(changed, reference)[0]
+    assert not check(complex(1, float("inf")), 1 + 2j)[0]
+    assert check(2 + 1j, 2 + 1.000000001j)[0]
+
+
+def test_infinite_error_statistics_are_valid_json():
+    _, acc = check(complex(float("inf"), 0), 2 + 0j)
+    result = cmp._result("spectrum", "scalar", "differs", "changed", acc)
+    decoded = json.loads(json.dumps(result, allow_nan=False))
+    assert decoded["max_abs_diff"] == decoded["max_rel_diff"] == "inf"
 
 
 def test_exact_types_for_ints_strings_bools():
