@@ -183,7 +183,9 @@ def value_hash(obj):
             body = pd.util.hash_pandas_object(obj, index=True).values.tobytes()
         except Exception:
             return _h("series", repr(obj.name), _dtype_key(obj.dtype), _pickle_hash(obj))
-        return _h("series", repr(obj.name), _dtype_key(obj.dtype), body, *_index_category_key(obj.index))
+        return _h(
+            "series", repr(obj.name), _dtype_key(obj.dtype), body, *_index_category_key(obj.index)
+        )
     if is_index(obj):
         return _h("index", _pickle_hash(list(obj)), _dtype_key(obj.dtype), repr(obj.name))
     if is_ndarray(obj):
