@@ -66,6 +66,26 @@ def test_arrays():
     assert not check(a, a.reshape(3, 2))[0]
 
 
+def test_repeated_dataframe_columns_compare_each_occurrence():
+    frame = pd.DataFrame([[10, 20, 30], [11, 21, 31]], columns=["a", "b", "a"])
+    changed = frame.copy()
+    changed.iloc[0, 2] = 99
+    ok, acc = check(frame, changed)
+    assert not ok and acc.diffs[0]["reference"] == "30"
+    assert "('a', 2)" in acc.diffs[0]["path"]
+    assert list(frame.columns) == ["a", "b", "a"]
+
+    reordered = frame.iloc[::-1, [0, 2, 1]]
+    assert check(frame, reordered, ignore_column_order=True, ignore_row_order=True)[0]
+    assert not check(frame, reordered, ignore_column_order=True)[0]
+    assert not check(frame, changed.iloc[:, [0, 2, 1]], ignore_column_order=True)[0]
+    assert not check(frame, frame.set_axis(["a", "b", "b"], axis=1), ignore_column_order=True)[0]
+
+    different_dtype = pd.concat([frame.iloc[:, :2], frame.iloc[:, 2].astype(float)], axis=1)
+    assert not check(frame, different_dtype)[0]
+    assert check(frame, different_dtype, check_dtype=False)[0]
+
+
 def test_dataframe_values_and_first_difference():
     a = pd.DataFrame({"k": ["a", "b", "c"], "v": [1.0, 2.0, 3.0]})
     b = a.copy()
