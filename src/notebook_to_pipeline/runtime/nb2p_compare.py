@@ -340,6 +340,16 @@ def compare_frames(a, b, path, acc, series=False):
 
     opts = acc.opts
     ok = True
+    left_categories = _category_index_dtypes(a.columns)
+    right_categories = _category_index_dtypes(b.columns)
+    if left_categories != right_categories and opts["check_dtype"]:
+        acc.add(
+            path + ".columns.dtype",
+            repr(left_categories),
+            repr(right_categories),
+            "column index dtype differs",
+        )
+        return False
     if not a.columns.is_unique or not b.columns.is_unique:
         a, b = _with_column_occurrences(a), _with_column_occurrences(b)
     ca, cb = list(a.columns), list(b.columns)
