@@ -181,7 +181,16 @@ def value_hash(obj):
             idx_names = repr(list(obj.index.names))
         except Exception:
             return _h("dataframe", cols, dtypes, _pickle_hash(obj))
-        return _h("dataframe", cols, dtypes, idx_names, body, *_index_category_key(obj.index))
+        column_categories = ["columns:" + key for key in _index_category_key(obj.columns)]
+        return _h(
+            "dataframe",
+            cols,
+            dtypes,
+            idx_names,
+            body,
+            *_index_category_key(obj.index),
+            *column_categories,
+        )
     if is_series(obj):
         import pandas as pd
 

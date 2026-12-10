@@ -246,3 +246,25 @@ def test_captured_categorical_row_indexes(tmp_path, nested):
                 assert cmp.compare_artifact(entry, after[name], ref, cand, cmp._opts(opts))[
                     "passed"
                 ]
+
+
+@pytest.mark.parametrize("nested", [False, True])
+def test_captured_categorical_column_metadata(tmp_path, nested):
+    def capture(name, levels):
+        axis = pd.CategoricalIndex(["low", None], categories=levels, ordered=False)
+        if nested:
+            axis = pd.MultiIndex.from_arrays([axis, [1, 2]])
+        root = tmp_path / name
+        frame = pd.DataFrame([[12, 4]], columns=axis)
+        return root, probe.dump({"frame": frame}, ["frame"], str(root))["artifacts"][0]
+
+    ref, original = capture("ref", ["low", "unused", "high"])
+    same, reordered = capture("same", ["high", "unused", "low"])
+    assert original["hash"] == reordered["hash"]
+    assert cmp.compare_artifact(original, reordered, ref, same, cmp._opts({}))["passed"]
+    cand, changed = capture("removed", ["low", "high"])
+    for opts in [{}, {"ignore_index": True}, {"ignore_column_order": True}]:
+        result = cmp.compare_artifact(original, changed, ref, cand, cmp._opts(opts))
+        assert result["status"] == "differs" and "column index dtype differs" in result["detail"]
+    relaxed = cmp.compare_artifact(original, changed, ref, cand, cmp._opts({"check_dtype": False}))
+    assert relaxed["passed"]
