@@ -3,8 +3,8 @@ from __future__ import annotations
 import json
 
 import numpy as np
-import pytest
 import pandas as pd
+import pytest
 
 from notebook_to_pipeline.runtime import nb2p_compare as cmp
 from notebook_to_pipeline.runtime import nb2p_probe as probe
