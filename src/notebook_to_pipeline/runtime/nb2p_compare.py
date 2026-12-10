@@ -108,10 +108,31 @@ def _isclose(a, b, opts):
     return diff <= opts["atol"] + opts["rtol"] * abs(a), diff, rel
 
 
-def _category_index_differs(left, right):
-    return (
-        type(left).__name__ == "CategoricalIndex" or type(right).__name__ == "CategoricalIndex"
-    ) and left.dtype != right.dtype
+def _category_index_dtypes(index):
+    if type(index).__name__ == "MultiIndex":
+        return {
+            number: level.dtype
+            for number, level in enumerate(index.levels)
+            if type(level).__name__ == "CategoricalIndex"
+        }
+    if type(index).__name__ == "CategoricalIndex":
+        return {"index": index.dtype}
+    return {}
+
+
+def _without_index_categories(index):
+    if type(index).__name__ != "MultiIndex":
+        return index.astype(object)
+    import pandas as pd
+
+    arrays = [index.get_level_values(i) for i in range(index.nlevels)]
+    return pd.MultiIndex.from_arrays(
+        [
+            level.astype(object) if type(level).__name__ == "CategoricalIndex" else level
+            for level in arrays
+        ],
+        names=index.names,
+    )
 
 
 def compare_values(ref, cand, path, acc):
@@ -132,8 +153,13 @@ def compare_values(ref, cand, path, acc):
     ):
         import numpy as np
 
-        if opts["check_dtype"] and _category_index_differs(ref, cand):
-            acc.add(path + ".dtype", repr(ref.dtype), repr(cand.dtype), "index dtype differs")
+        if opts["check_dtype"] and _category_index_dtypes(ref) != _category_index_dtypes(cand):
+            acc.add(
+                path + ".dtype",
+                repr(_category_index_dtypes(ref)),
+                repr(_category_index_dtypes(cand)),
+                "index dtype differs",
+            )
             return False
         return compare_arrays(np.asarray(ref), np.asarray(cand), path, acc)
     if _is(ref, "numpy", "ndarray") and _is(cand, "numpy", "ndarray"):
@@ -358,18 +384,20 @@ def compare_frames(a, b, path, acc, series=False):
                 )
     if not ok:
         return False
-    if not opts["ignore_index"] and _category_index_differs(a.index, b.index):
+    if not opts["ignore_index"] and _category_index_dtypes(a.index) != _category_index_dtypes(
+        b.index
+    ):
         if opts["check_dtype"]:
             acc.add(
                 path + ".index.dtype",
-                repr(a.index.dtype),
-                repr(b.index.dtype),
+                repr(_category_index_dtypes(a.index)),
+                repr(_category_index_dtypes(b.index)),
                 "index dtype differs",
             )
             return False
         # Compare the observed labels without the optional category metadata.
-        a = a.set_axis(a.index.astype(object), axis="index")
-        b = b.set_axis(b.index.astype(object), axis="index")
+        a = a.set_axis(_without_index_categories(a.index), axis="index")
+        b = b.set_axis(_without_index_categories(b.index), axis="index")
     if opts["ignore_row_order"]:
         a = _sorted_frame(a, not opts["ignore_index"])
         b = _sorted_frame(b, not opts["ignore_index"])

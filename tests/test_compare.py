@@ -4,6 +4,7 @@ import json
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from notebook_to_pipeline.runtime import nb2p_compare as cmp
 from notebook_to_pipeline.runtime import nb2p_probe as probe
@@ -213,7 +214,8 @@ def test_categorical_metadata_survives_capture_hash_shortcut(tmp_path):
     )
 
 
-def test_captured_categorical_row_indexes(tmp_path):
+@pytest.mark.parametrize("nested", [False, True])
+def test_captured_categorical_row_indexes(tmp_path, nested):
     import pandas as pd
 
     from notebook_to_pipeline.runtime import nb2p_compare as cmp
@@ -221,6 +223,8 @@ def test_captured_categorical_row_indexes(tmp_path):
 
     def capture(key, levels):
         index = pd.CategoricalIndex(["low", "high"], categories=levels, ordered=True, name="rank")
+        if nested:
+            index = pd.MultiIndex.from_arrays([[1, 1], index], names=["batch", "rank"])
         series = pd.Series([1, 2], index=index)
         values = {"index": index, "frame": series.to_frame("value"), "series": series}
         dest = tmp_path / key

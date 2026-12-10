@@ -152,6 +152,12 @@ def _index_category_key(index):
     # Preserve existing hashes for ordinary row indexes and old captures.
     if type(index).__name__ == "CategoricalIndex":
         return [_dtype_key(index.dtype)]
+    if type(index).__name__ == "MultiIndex":
+        return [
+            f"level {number}: {_dtype_key(level.dtype)}"
+            for number, level in enumerate(index.levels)
+            if type(level).__name__ == "CategoricalIndex"
+        ]
     return []
 
 
@@ -187,7 +193,8 @@ def value_hash(obj):
             "series", repr(obj.name), _dtype_key(obj.dtype), body, *_index_category_key(obj.index)
         )
     if is_index(obj):
-        return _h("index", _pickle_hash(list(obj)), _dtype_key(obj.dtype), repr(obj.name))
+        levels = _index_category_key(obj) if type(obj).__name__ == "MultiIndex" else []
+        return _h("index", _pickle_hash(list(obj)), _dtype_key(obj.dtype), repr(obj.name), *levels)
     if is_ndarray(obj):
         if obj.dtype.kind in "biufcmMSU?":
             import numpy as np
