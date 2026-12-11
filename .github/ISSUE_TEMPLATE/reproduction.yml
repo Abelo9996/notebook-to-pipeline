@@ -1,0 +1,17 @@
+name: "Report an output mismatch"
+description: "Name the notebook, cell or output, kernel version and first differing artifact."
+body:
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Input and steps
+      description: "Name the notebook, cell or output, kernel version and first differing artifact."
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected and observed result
+      description: Include the project version or commit you used.
+    validations:
+      required: true
