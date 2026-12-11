@@ -119,3 +119,20 @@ def test_analyze_capture_keeps_the_home_prefix_expandable(
     monkeypatch.chdir(elsewhere)
     assert main(["analyze", str(notebook)]) == 0
     assert "nb2p capture ~/'My Analysis.ipynb'" in capsys.readouterr().out
+
+
+def test_cli_verify_rejects_empty_rename_before_running(tmp_path, capsys):
+    for value in ("missing_equals", "=replacement", "original=  "):
+        code = main(
+            [
+                "verify",
+                "--reference",
+                str(tmp_path / "missing"),
+                "--pipeline",
+                "missing.py",
+                "--rename",
+                value,
+            ]
+        )
+        assert code == 2
+        assert "--rename expects REFERENCE_NAME=PIPELINE_NAME" in capsys.readouterr().err
