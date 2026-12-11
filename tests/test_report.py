@@ -6,7 +6,10 @@ from notebook_to_pipeline.report import render_markdown
 
 def test_recorded_verification_leads_with_changed_artifacts():
     evidence = (
-        Path(__file__).resolve().parents[1] / "examples" / "pandas-cookbook-snowiest-month" / "evidence"
+        Path(__file__).resolve().parents[1]
+        / "examples"
+        / "pandas-cookbook-snowiest-month"
+        / "evidence"
     )
     report = json.loads((evidence / "report.json").read_text())
     difference = json.loads((evidence / "caught-mistake" / "verify.json").read_text())
