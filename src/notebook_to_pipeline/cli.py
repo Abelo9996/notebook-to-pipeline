@@ -90,7 +90,7 @@ def cmd_analyze(args: argparse.Namespace) -> int:
             print(f"Wrote {args.out}")
         _print_next(
             [
-                f"Run it in a fresh kernel and record the reference: `nb2p capture {_rel(nb['path'])}`",
+                f"Run it in a fresh kernel and record the reference: `{shlex.join(['nb2p', 'capture', _rel(nb['path'])])}`",
             ]
         )
     if args.strict and result["summary"]["findings"]["error"]:
