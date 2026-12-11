@@ -136,3 +136,21 @@ def test_cli_verify_rejects_empty_rename_before_running(tmp_path, capsys):
         )
         assert code == 2
         assert "--rename expects REFERENCE_NAME=PIPELINE_NAME" in capsys.readouterr().err
+
+
+def test_cli_verify_rejects_conflicting_renames_before_running(tmp_path, capsys):
+    code = main(
+        [
+            "verify",
+            "--reference",
+            str(tmp_path / "missing"),
+            "--pipeline",
+            "missing.py",
+            "--rename",
+            "result=table",
+            "--rename",
+            "result=chart",
+        ]
+    )
+    assert code == 2
+    assert "--rename maps 'result' to more than one pipeline artifact" in capsys.readouterr().err

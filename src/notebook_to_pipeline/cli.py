@@ -214,6 +214,8 @@ def _parse_rename(values: list[str] | None) -> dict[str, str]:
         reference, _, pipeline = (part.strip() for part in v.partition("="))
         if not reference or not pipeline:
             raise ValueError(f"--rename expects REFERENCE_NAME=PIPELINE_NAME, got {v!r}")
+        if reference in out and out[reference] != pipeline:
+            raise ValueError(f"--rename maps {reference!r} to more than one pipeline artifact")
         out[reference] = pipeline
     return out
 
