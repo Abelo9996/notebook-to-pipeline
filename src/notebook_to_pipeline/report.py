@@ -362,7 +362,7 @@ def render_markdown(d: dict[str, Any]) -> str:
         if v.get("artifacts"):
             L.append("| Artifact | Kind | Result | Detail |")
             L.append("|---|---|---|---|")
-            for a in v["artifacts"]:
+            for a in sorted(v["artifacts"], key=lambda item: item.get("passed") is not False):
                 mark = {True: "PASS", False: "FAIL", None: "n/a"}[a.get("passed")]
                 L.append(
                     f"| `{a['name']}` | {a.get('kind') or ''} | {mark} ({a['status']}) | {_md_escape(a.get('detail', ''))} |"
