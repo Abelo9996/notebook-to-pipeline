@@ -2,7 +2,12 @@
 
 Jupyter pipeline builder for Python. Run a notebook in a clean kernel, refactor it into stages and verify the outputs after each change.
 
-![a notebook-to-pipeline result card: plot_digits_classification.ipynb to pipeline, EQUIVALENT, 15 outputs locked](https://raw.githubusercontent.com/Abelo9996/notebook-to-pipeline/main/docs/pipeline-card.png)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/recorded-result.png">
+  <img src="docs/workflow.gif" alt="The original snowfall pipeline reproduces the notebook outputs. The month-start substitution is flagged as different." width="880">
+</picture>
+
+[Reproduce the Pandas Cookbook example](examples/pandas-cookbook-snowiest-month/) · [Original scikit-learn digits card](docs/pipeline-card.png) · [Download the interactive view](docs/recorded-result.html).
 
 The example card shows whether the generated pipeline reproduced all 15 recorded outputs.
 
