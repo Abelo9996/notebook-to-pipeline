@@ -91,7 +91,7 @@ def build_report(
             "python": cap.get("python"),
             "execution": {k: v for k, v in cap["execution"].items() if k != "cells"},
             "saved_output_differences": [
-                {"cell": c.get("label"), **c.get("first_difference", {})}
+                {"cell": c.get("label"), **(c.get("first_difference") or {})}
                 for c in cap["execution"].get("cells", [])
                 if c.get("saved_output") == "different"
             ],
