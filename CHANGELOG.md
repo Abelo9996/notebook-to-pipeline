@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.2
+
+- Verification detects one-unit changes in pandas integer columns and Series, including 64-bit IDs next to missing values. Float columns still use the configured tolerance.
+- Verification preserves existing Python file paths containing spaces, including targets with a function name. The generated scaffold now verifies correctly in those directories.
+
 ## 0.2.1 (2026-10-25)
 
 - Fix: the stage split no longer hoists a self-update (`s = s.astype(float)`) or an in-place
