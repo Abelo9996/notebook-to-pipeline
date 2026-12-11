@@ -22,6 +22,25 @@ def test_recorded_verification_leads_with_changed_artifacts():
     assert report["verification"]["artifacts"][0]["name"] == "weather_2012"
 
 
+def test_report_shows_the_captured_platform_without_guessing():
+    import platform
+    import sys
+
+    from notebook_to_pipeline.execution import python_info
+
+    reference = (
+        Path(__file__).resolve().parents[1]
+        / "examples"
+        / "pandas-cookbook-snowiest-month"
+        / "evidence"
+        / "report.json"
+    )
+    report = json.loads(reference.read_text())
+    assert "Kernel platform:" not in render_markdown(report)
+    report["reference"]["python"] = python_info(sys.executable)
+    assert f"Kernel platform: {platform.system()} ({platform.machine()})" in render_markdown(report)
+
+
 def test_report_accepts_legacy_capture_with_null_difference(tmp_path):
     reference = (
         Path(__file__).resolve().parents[1]

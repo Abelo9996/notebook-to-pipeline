@@ -208,6 +208,11 @@ def render_markdown(d: dict[str, Any]) -> str:
     L.append(
         f"- Python {py.get('version', '?')} ({py.get('chosen_by', '')}), ipykernel {py.get('ipykernel', '?')}"
     )
+    if py.get("system"):
+        platform_name = py["system"]
+        if py.get("architecture"):
+            platform_name += f" ({py['architecture']})"
+        L.append(f"- Kernel platform: {platform_name}")
     if ref.get("key_packages"):
         L.append("- Packages: " + ", ".join(f"{k} {v}" for k, v in ref["key_packages"].items()))
     if ex["status"] == "ok":

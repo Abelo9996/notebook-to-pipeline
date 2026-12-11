@@ -87,8 +87,9 @@ def resolve_python(python: str | None, start: Path) -> tuple[str, str]:
 
 def python_info(python: str) -> dict[str, Any]:
     code = (
-        "import sys, json\n"
-        "info = {'version': sys.version.split()[0], 'executable': sys.executable}\n"
+        "import sys, json, platform\n"
+        "info = {'version': sys.version.split()[0], 'executable': sys.executable, "
+        "'system': platform.system(), 'architecture': platform.machine()}\n"
         "try:\n"
         "    import ipykernel; info['ipykernel'] = ipykernel.__version__\n"
         "except Exception as e:\n"
