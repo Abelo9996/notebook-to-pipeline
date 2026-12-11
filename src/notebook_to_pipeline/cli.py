@@ -88,11 +88,15 @@ def cmd_analyze(args: argparse.Namespace) -> int:
         print(f"Suggested artifacts ({len(arts)}): {', '.join(arts)}")
         if args.out:
             print(f"Wrote {args.out}")
-        _print_next(
-            [
-                f"Run it in a fresh kernel and record the reference: `nb2p capture {_rel(nb['path'])}`",
-            ]
-        )
+        shown = _rel(nb["path"])
+        if shown.startswith("~/"):
+            capture = "nb2p capture ~/" + shlex.quote(shown[2:])
+        else:
+            capture_args = (
+                ["nb2p", "capture", "--"] if shown.startswith("-") else ["nb2p", "capture"]
+            )
+            capture = shlex.join([*capture_args, shown])
+        _print_next([f"Run it in a fresh kernel and record the reference: `{capture}`"])
     if args.strict and result["summary"]["findings"]["error"]:
         return EXIT_DIFFERS
     return EXIT_OK

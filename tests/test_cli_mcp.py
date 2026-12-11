@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import shlex
 
 import anyio
 
@@ -94,3 +95,27 @@ def test_mcp_analyze_is_compact(nb_factory):
     assert "cells" not in out and "edges" not in out
     assert out["suggested_artifacts"] == ["df", "n"]
     assert out["next_steps"] and "capture_reference" in out["next_steps"][0]
+
+
+def test_analyze_quotes_capture_command_for_notebook_with_spaces(nb_factory, capsys, monkeypatch):
+    original = nb_factory(["answer = 42"])
+    notebook = original.rename(original.with_name("My Analysis.ipynb"))
+    monkeypatch.chdir(notebook.parent)
+    assert main(["analyze", notebook.name]) == 0
+    suggestion = capsys.readouterr().out.split("record the reference: `")[1].split("`")[0]
+    assert shlex.split(suggestion) == ["nb2p", "capture", notebook.name]
+
+
+def test_analyze_capture_keeps_the_home_prefix_expandable(
+    nb_factory, capsys, monkeypatch, tmp_path
+):
+    original = nb_factory(["answer = 42"])
+    home = tmp_path / "home"
+    home.mkdir()
+    notebook = original.rename(home / "My Analysis.ipynb")
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.chdir(elsewhere)
+    assert main(["analyze", str(notebook)]) == 0
+    assert "nb2p capture ~/'My Analysis.ipynb'" in capsys.readouterr().out
