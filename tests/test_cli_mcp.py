@@ -154,3 +154,13 @@ def test_cli_verify_rejects_conflicting_renames_before_running(tmp_path, capsys)
     )
     assert code == 2
     assert "--rename maps 'result' to more than one pipeline artifact" in capsys.readouterr().err
+
+
+def test_cli_verify_rejects_nonfinite_or_negative_tolerances(tmp_path, capsys):
+    import pytest
+
+    for flag, value in (("--rtol", "inf"), ("--atol", "nan"), ("--atol", "-0.25")):
+        with pytest.raises(SystemExit) as error:
+            main(["verify", "--reference", str(tmp_path), "--pipeline", "missing.py", flag, value])
+        assert error.value.code == 2
+        assert "expected a finite, nonnegative tolerance" in capsys.readouterr().err

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import shlex
 import sys
 from pathlib import Path
@@ -206,6 +207,16 @@ def _print_next(steps: list[str] | None) -> None:
 # --------------------------------------------------------------------------
 # verify
 # --------------------------------------------------------------------------
+
+
+def _tolerance(value: str) -> float:
+    try:
+        number = float(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("expected a finite, nonnegative tolerance") from exc
+    if not math.isfinite(number) or number < 0:
+        raise argparse.ArgumentTypeError("expected a finite, nonnegative tolerance")
+    return number
 
 
 def _parse_rename(values: list[str] | None) -> dict[str, str]:
@@ -542,8 +553,8 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="REF=NEW",
         help="the pipeline names this artifact differently",
     )
-    v.add_argument("--rtol", type=float, help="relative tolerance for floats (default 1e-7)")
-    v.add_argument("--atol", type=float, help="absolute tolerance for floats (default 1e-10)")
+    v.add_argument("--rtol", type=_tolerance, help="relative tolerance for floats (default 1e-7)")
+    v.add_argument("--atol", type=_tolerance, help="absolute tolerance for floats (default 1e-10)")
     v.add_argument(
         "--ignore-row-order", action="store_true", help="sort DataFrame rows before comparing"
     )
