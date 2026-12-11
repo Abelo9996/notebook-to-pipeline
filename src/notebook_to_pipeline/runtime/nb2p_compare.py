@@ -354,9 +354,10 @@ def compare_frames(a, b, path, acc, series=False):
         a, b = _with_column_occurrences(a), _with_column_occurrences(b)
     ca, cb = list(a.columns), list(b.columns)
     if ca != cb:
-        if set(map(str, ca)) == set(map(str, cb)) and len(ca) == len(cb):
+        positions = b.columns.get_indexer(a.columns)
+        if len(ca) == len(cb) and all(positions >= 0):
             if opts["ignore_column_order"]:
-                b = b[ca]
+                b = b.iloc[:, positions]
             else:
                 acc.add(
                     path + ".columns",
@@ -366,8 +367,8 @@ def compare_frames(a, b, path, acc, series=False):
                 )
                 return False
         else:
-            missing = [str(c) for c in ca if c not in cb]
-            extra = [str(c) for c in cb if c not in ca]
+            missing = [repr(c) for c, position in zip(ca, positions) if position == -1]
+            extra = [repr(c) for c in cb if c not in a.columns]
             acc.add(
                 path + ".columns", "missing: %s" % missing, "extra: %s" % extra, "columns differ"
             )

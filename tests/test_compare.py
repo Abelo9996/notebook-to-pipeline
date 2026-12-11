@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ast
 import json
 
 import numpy as np
@@ -122,6 +123,15 @@ def test_integer_series_with_dtype_check_disabled():
     assert check(a, b, check_dtype=False)[0]
     b.iloc[0] += 1
     assert not check(a, b, check_dtype=False)[0]
+
+
+def test_column_order_option_does_not_coerce_numeric_headers_to_strings():
+    reference = pd.DataFrame([[1, 2]], columns=[7, "other"])
+    candidate = pd.DataFrame([[2, 1]], columns=["other", "7"])
+    ok, acc = check(reference, candidate, ignore_column_order=True)
+    assert not ok and acc.diffs[0]["why"] == "columns differ"
+    assert "missing: ['7']" in acc.diffs[0]["reference"]
+    assert ast.literal_eval(acc.diffs[0]["candidate"]) == """extra: ["'7'"]"""
 
 
 def test_dataframe_schema_checks():
