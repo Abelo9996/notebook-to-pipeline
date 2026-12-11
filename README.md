@@ -1,10 +1,12 @@
 # notebook-to-pipeline
 
-Turn a notebook into a pipeline and check that it still produces the same results. Run it in a fresh kernel to uncover hidden state, then compare the outputs after each refactor.
+Jupyter pipeline builder for Python. Run a notebook in a clean kernel, refactor it into stages and verify the outputs after each change.
 
 ![a notebook-to-pipeline result card: plot_digits_classification.ipynb to pipeline, EQUIVALENT, 15 outputs locked](https://raw.githubusercontent.com/Abelo9996/notebook-to-pipeline/main/docs/pipeline-card.png)
 
-## One command
+The example card shows whether the generated pipeline reproduced all 15 recorded outputs.
+
+## Run it on a notebook
 
 ```
 uvx notebook-to-pipeline pipeline analysis.ipynb --refactor
