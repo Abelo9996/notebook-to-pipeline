@@ -211,10 +211,10 @@ def _print_next(steps: list[str] | None) -> None:
 def _parse_rename(values: list[str] | None) -> dict[str, str]:
     out = {}
     for v in values or []:
-        if "=" not in v:
-            raise SystemExit(f"--rename expects REFERENCE_NAME=PIPELINE_NAME, got {v!r}")
-        a, b = v.split("=", 1)
-        out[a.strip()] = b.strip()
+        reference, _, pipeline = (part.strip() for part in v.partition("="))
+        if not reference or not pipeline:
+            raise ValueError(f"--rename expects REFERENCE_NAME=PIPELINE_NAME, got {v!r}")
+        out[reference] = pipeline
     return out
 
 
@@ -242,6 +242,12 @@ def print_verify_table(result: dict[str, Any]) -> None:
 def cmd_verify(args: argparse.Namespace) -> int:
     from .verify import verify
 
+    try:
+        rename = _parse_rename(args.rename)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return EXIT_USAGE
+
     result = verify(
         args.pipeline,
         args.reference,
@@ -250,7 +256,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
         cwd=args.cwd,
         out=args.out,
         artifacts=_csv(args.artifacts),
-        rename=_parse_rename(args.rename),
+        rename=rename,
         compare_files=not args.no_files,
         compare_figures=not args.no_figures,
         timeout=args.timeout,
